@@ -1,3 +1,11 @@
 target/
 .DS_Store
 .mvn-central-settings.xml
+.idea/
+.vscode/
+.bloop/
+.metals/
+.bsp/
+*.iml
+/docs/progress/checkpoints/
+/docs/progress/PROJECT_TODO_OFFLINE*.html
