@@ -205,6 +205,16 @@ public final class EngineSecurityPolicy {
     /** L1-EXPR: Ultra-strict non-closure rule expression profile (disallows CLOSURE/SET/STORE_LOCAL). */
     public static EngineSecurityPolicy restrictedExpr() { return RESTRICTED_EXPR_INSTANCE; }
 
+    /** Returns the union of all identifiers exported by {@code PURE_STANDARD_LIBRARIES} (zero I/O, files, ports, programs, eval). */
+    public static Set<String> pureRnrsBindings() {
+        Set<String> bindings = new LinkedHashSet<>();
+        for (List<String> lib : PURE_STANDARD_LIBRARIES) {
+            Map<String, Binding> exports = StandardLibraries.find(lib);
+            if (exports != null) bindings.addAll(exports.keySet());
+        }
+        return Set.copyOf(bindings);
+    }
+
     /** L2: Capability sandbox allowing pure standard libraries plus explicitly granted capability libs. */
     public static EngineSecurityPolicy capabilitySandbox(Set<List<String>> extraCapabilityLibraries) {
         Set<List<String>> libs = new LinkedHashSet<>(PURE_STANDARD_LIBRARIES);
@@ -214,6 +224,35 @@ public final class EngineSecurityPolicy {
         return builder(Mode.CAPABILITY_SANDBOX)
                 .allowedOpcodes(EnumSet.allOf(Opcode.class))
                 .allowedLibraries(libs)
+                .allowDynamicEval(false)
+                .allowCallCC(true)
+                .allowTopLevelMutation(true)
+                .allowUserLibraries(false)
+                .allowHostIO(false)
+                .requirePureDataResult(false)
+                .resourceLimits(new ResourceLimits(32L << 20, 1L << 20, 4L << 20, 100_000_000L))
+                .maxInstructionBudget(10_000_000L)
+                .maxWallTime(Duration.ofSeconds(10))
+                .maxAstDepth(96)
+                .maxCallDepth(1024)
+                .build();
+    }
+
+    /**
+     * L2: Sandboxed worker profile for isolated node/FSM scripts. Allows all pure R6RS sub-libraries,
+     * a whitelist-filtered {@code (rnrs)} composite exposing ONLY pure bindings (zero host/file/port/program/eval I/O),
+     * plus explicitly granted capability libraries.
+     */
+    public static EngineSecurityPolicy safeWorkerSandbox(Set<List<String>> extraCapabilityLibraries) {
+        Set<List<String>> libs = new LinkedHashSet<>(PURE_STANDARD_LIBRARIES);
+        libs.add(List.of("rnrs"));
+        if (extraCapabilityLibraries != null) {
+            for (List<String> lib : extraCapabilityLibraries) libs.add(List.copyOf(lib));
+        }
+        return builder(Mode.CAPABILITY_SANDBOX)
+                .allowedOpcodes(EnumSet.allOf(Opcode.class))
+                .allowedLibraries(libs)
+                .allowedBindings(List.of("rnrs"), pureRnrsBindings())
                 .allowDynamicEval(false)
                 .allowCallCC(true)
                 .allowTopLevelMutation(true)

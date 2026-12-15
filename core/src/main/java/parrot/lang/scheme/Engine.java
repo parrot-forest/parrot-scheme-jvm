@@ -620,6 +620,13 @@ public final class Engine implements AutoCloseable {
         return evaluateRestricted(name, source, policy, List.of());
     }
 
+    private static final java.util.concurrent.ScheduledExecutorService RESTRICTED_WATCHDOG =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "scheme-restricted-watchdog");
+                t.setDaemon(true);
+                return t;
+            });
+
     public static Result evaluateRestricted(String name, String source, EngineSecurityPolicy policy,
                                             List<NativeLibrary> nativeLibraries) {
         Objects.requireNonNull(name, "name");
@@ -629,19 +636,55 @@ public final class Engine implements AutoCloseable {
             throw new Source.Error("security:eval-denied", "Evaluation is disabled in DATA_ONLY mode", new Source.Span(name, 0, 0, 1, 1));
         }
         AtomicBoolean cancelled = new AtomicBoolean(false);
-        java.util.concurrent.ScheduledExecutorService watchdog =
-                java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-                    Thread t = new Thread(r, "scheme-restricted-watchdog");
-                    t.setDaemon(true);
-                    return t;
-                });
-        java.util.concurrent.ScheduledFuture<?> timeoutTask = watchdog.schedule(
-                () -> cancelled.set(true), policy.maxWallTime().toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        java.util.concurrent.ScheduledFuture<?> timeoutTask = RESTRICTED_WATCHDOG.schedule(
+                () -> cancelled.set(true), policy.maxWallTime().toNanos(), java.util.concurrent.TimeUnit.NANOSECONDS);
         try (Engine engine = new Engine(policy, nativeLibraries)) {
             return engine.evaluate(name, source, policy.maxInstructionBudget(), cancelled);
         } finally {
             timeoutTask.cancel(false);
-            watchdog.shutdownNow();
+        }
+    }
+
+    /**
+     * Evaluates {@code source} under {@code policy} and directly invokes user-defined procedure
+     * {@code entryFunction} with {@code arguments} without any source-string concatenation.
+     */
+    public static Result evaluateAndApplyRestricted(String name, String source, String entryFunction,
+                                                    List<Value> arguments, EngineSecurityPolicy policy,
+                                                    List<NativeLibrary> nativeLibraries) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(entryFunction, "entryFunction");
+        Objects.requireNonNull(arguments, "arguments");
+        Objects.requireNonNull(policy, "policy");
+        if (policy.mode() == EngineSecurityPolicy.Mode.DATA_ONLY) {
+            throw new Source.Error("security:eval-denied", "Evaluation is disabled in DATA_ONLY mode", new Source.Span(name, 0, 0, 1, 1));
+        }
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        java.util.concurrent.ScheduledFuture<?> timeoutTask = RESTRICTED_WATCHDOG.schedule(
+                () -> cancelled.set(true), policy.maxWallTime().toNanos(), java.util.concurrent.TimeUnit.NANOSECONDS);
+        try (Engine engine = new Engine(policy, nativeLibraries)) {
+            Interaction interaction = engine.interaction(cancelled);
+            interaction.budget(policy.maxInstructionBudget());
+            Result initResult = interaction.evaluate(name, source);
+            Value fn = interaction.userDefinedBinding(entryFunction);
+            if (!(fn instanceof Value.Procedure)) {
+                throw new Source.Error("eval", "Entry '" + entryFunction + "' must be a user-defined procedure", new Source.Span(name, 0, 0, 1, 1));
+            }
+            long remainingBudget = policy.maxInstructionBudget() - initResult.instructions;
+            if (remainingBudget < 1L) {
+                throw new Source.Error("resource", "Instruction budget exhausted", new Source.Span(name, 0, 0, 1, 1));
+            }
+            interaction.budget(remainingBudget);
+            Result callResult = interaction.apply(name + "@" + entryFunction, fn, arguments);
+            if (policy.requirePureDataResult()) {
+                for (Value v : callResult.values) {
+                    DatumVerifier.requirePureData(v, policy.maxAstDepth(), new Source.Span(name, 0, 0, 1, 1));
+                }
+            }
+            return callResult;
+        } finally {
+            timeoutTask.cancel(false);
         }
     }
     public Fiber start(String name,String text) {
@@ -666,10 +709,14 @@ public final class Engine implements AutoCloseable {
     }
     /** Creates an interaction initialized directly from a shared compiled program. */
     public Interaction interaction(CompiledProgram initial, long instructionBudget) {
+        return interaction(initial, instructionBudget, null);
+    }
+    /** Creates an interaction initialized from a shared compiled program with an optional caller-owned cancellation flag. */
+    public Interaction interaction(CompiledProgram initial, long instructionBudget, AtomicBoolean cancelled) {
         Objects.requireNonNull(initial, "initial");
         NativeLibrary.checkEntry(); checkOwner();
         if(closed || dispatching || interactions.size()>=4 || fibers.size()>=4)throw new IllegalStateException("Interaction unavailable");
-        Interaction interaction=new Interaction(initial, instructionBudget); interactions.add(interaction); return interaction;
+        Interaction interaction=new Interaction(initial, instructionBudget, cancelled); interactions.add(interaction); return interaction;
     }
     public final class Interaction implements AutoCloseable {
         private final Fiber fiber;
@@ -678,14 +725,14 @@ public final class Engine implements AutoCloseable {
         private long limit=10_000_000;
         private Debugger debugger;
         private final boolean ownsCancellation;
-        private Interaction(CompiledProgram initial, long instructionBudget) {
+        private Interaction(CompiledProgram initial, long instructionBudget, AtomicBoolean externalCancellation) {
             if(instructionBudget<1 || instructionBudget>1_000_000_000L)
                 throw new IllegalArgumentException("Budget must be 1..1000000000");
-            ownsCancellation=true;
+            ownsCancellation=externalCancellation==null;
             limit=instructionBudget;
             ResourceBudget resources=new ResourceBudget(resourceLimits,new Source.Span("<actor>",0,0,1,1));
             try(ResourceBudget.Scope ignored=ResourceBudget.enter(resources,()->resources.fallback())) {
-                AtomicBoolean cancellation=new AtomicBoolean();
+                AtomicBoolean cancellation=ownsCancellation ? new AtomicBoolean() : externalCancellation;
                 fiber=new Fiber(initial.base,initial.units,initial.code,limit,cancellation,List.of("<actor>"),System::nanoTime,false,true,initial.shareable);
                 fibers.add(fiber);
                 while(!fiber.isTerminal()) {
@@ -857,6 +904,8 @@ public final class Engine implements AutoCloseable {
         }
         /** Returns one retained binding for a trusted host adapter. */
         public Value binding(String name) { check(); return fiber.debugValue(name,0); }
+        /** Returns a binding explicitly defined in the user script (rejects inherited built-ins). */
+        public Value userDefinedBinding(String name) { check(); return fiber.userDefinedValue(name); }
         public List<String> disassemble(String name) { check(); return fiber.disassemble(name,syntax); }
         @Override public void close() {
             NativeLibrary.checkEntry(); checkOwner(); if(disposed)return;
@@ -1322,6 +1371,25 @@ public final class Engine implements AutoCloseable {
                 error==null ? failure==null ? "" : failure.toString() : error.toString(),steps,Math.max(0,budget-steps),operationSequence,
                 maxFrames,handlerCount,windCount,knownUnits.size(),cleanupFailures.size(),event,frames,visible,
                 scheduled==null ? "none" : procedureName(scheduled),arguments,truncated);
+        }
+        private Value userDefinedValue(String name) {
+            if (userGlobals.local != null) {
+                Cell direct = userGlobals.local.get(name);
+                if (direct != null) return direct.get(span);
+                if (interactionCode != null) {
+                    Binding alias = interactionCode.globals.get(name);
+                    if (alias != null && userGlobals.local.containsKey(alias)) {
+                        return userGlobals.local.get(alias).get(span);
+                    }
+                }
+                for (Map.Entry<Object, Cell> entry : userGlobals.local.entrySet()) {
+                    Object key = entry.getKey();
+                    if (name.equals(key instanceof Binding ? ((Binding) key).name : key.toString())) {
+                        return entry.getValue().get(span);
+                    }
+                }
+            }
+            throw new Source.Error("eval", "Unknown user-defined binding: " + name, span);
         }
         private Value debugValue(String name,int selected) {
             List<Frame> frames=debugFrames();
