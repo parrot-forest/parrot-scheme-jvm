@@ -9,9 +9,9 @@
   </properties>
   <dependencies>
     <dependency>
-      <groupId>parrot.lang.scheme</groupId>
+      <groupId>io.github.parrot-forest</groupId>
       <artifactId>parrot-scheme-jvm</artifactId>
-      <version>0.2.8</version>
+      <version>0.3.0</version>
     </dependency>
   </dependencies>
   <build>

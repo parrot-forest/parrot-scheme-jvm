@@ -1,31 +1,153 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>parrot.lang.scheme</groupId>
+  <groupId>io.github.parrot-forest</groupId>
   <artifactId>parrot-scheme-jvm-parent</artifactId>
-  <version>0.2.8</version>
+  <version>0.3.0</version>
   <packaging>pom</packaging>
-  <modules><module>core</module><module>akka-api</module><module>akka-runtime</module><module>actor-launcher</module><module>cli</module></modules>
+
+  <name>Parrot Scheme JVM</name>
+  <description>R6RS Scheme bytecode VM for the JVM with tiered security policies, bytecode verification, and Share-Nothing actor runtime integration.</description>
+  <url>https://github.com/parrot-forest/parrot-scheme-jvm</url>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>zshuo336</id>
+      <name>zshuo336</name>
+      <email>zshuo336@gmail.com</email>
+      <organization>Parrot Forest</organization>
+      <organizationUrl>https://github.com/parrot-forest</organizationUrl>
+    </developer>
+  </developers>
+  <scm>
+    <url>https://github.com/parrot-forest/parrot-scheme-jvm</url>
+    <connection>scm:git:https://github.com/parrot-forest/parrot-scheme-jvm.git</connection>
+    <developerConnection>scm:git:https://github.com/parrot-forest/parrot-scheme-jvm.git</developerConnection>
+    <tag>HEAD</tag>
+  </scm>
+
+  <modules>
+    <module>core</module>
+    <module>akka-api</module>
+    <module>akka-runtime</module>
+    <module>actor-launcher</module>
+    <module>cli</module>
+  </modules>
+
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <maven.compiler.release>11</maven.compiler.release>
-    <project.build.outputTimestamp>2026-11-09T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-16T00:00:00Z</project.build.outputTimestamp>
     <scheme.build.directory>target</scheme.build.directory>
     <scala.major>2.13</scala.major>
     <scala.version>${scala.major}.16</scala.version>
     <akka.version>2.6.20</akka.version>
+    <central.autoPublish>false</central.autoPublish>
   </properties>
-  <dependencyManagement><dependencies>
-    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.8.2</version></dependency>
-    <dependency><groupId>org.scala-lang</groupId><artifactId>scala-library</artifactId><version>${scala.version}</version></dependency>
-    <dependency><groupId>com.typesafe.akka</groupId><artifactId>akka-actor-typed_${scala.major}</artifactId><version>${akka.version}</version></dependency>
-    <dependency><groupId>com.typesafe.akka</groupId><artifactId>akka-actor-testkit-typed_${scala.major}</artifactId><version>${akka.version}</version></dependency>
-  </dependencies></dependencyManagement>
-  <build><directory>${project.basedir}/${scheme.build.directory}</directory><pluginManagement><plugins>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-clean-plugin</artifactId><version>3.4.1</version></plugin>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-resources-plugin</artifactId><version>3.3.1</version></plugin>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version></plugin>
-  </plugins></pluginManagement></build>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.8.2</version></dependency>
+      <dependency><groupId>org.scala-lang</groupId><artifactId>scala-library</artifactId><version>${scala.version}</version></dependency>
+      <dependency><groupId>com.typesafe.akka</groupId><artifactId>akka-actor-typed_${scala.major}</artifactId><version>${akka.version}</version></dependency>
+      <dependency><groupId>com.typesafe.akka</groupId><artifactId>akka-actor-testkit-typed_${scala.major}</artifactId><version>${akka.version}</version></dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <directory>${project.basedir}/${scheme.build.directory}</directory>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource>
+        <directory>${maven.multiModuleProjectDirectory}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>LICENSE</include></includes>
+      </resource>
+    </resources>
+    <pluginManagement>
+      <plugins>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-clean-plugin</artifactId><version>3.4.1</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-resources-plugin</artifactId><version>3.3.1</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.4</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.11.2</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-gpg-plugin</artifactId><version>3.2.7</version></plugin>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-deploy-plugin</artifactId><version>3.1.4</version></plugin>
+        <plugin><groupId>org.sonatype.central</groupId><artifactId>central-publishing-maven-plugin</artifactId><version>0.12.0</version></plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <configuration>
+              <doclint>none</doclint>
+              <encoding>UTF-8</encoding>
+              <docencoding>UTF-8</docencoding>
+              <charset>UTF-8</charset>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+                <configuration>
+                  <gpgArguments>
+                    <arg>--pinentry-mode</arg>
+                    <arg>loopback</arg>
+                  </gpgArguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>${central.autoPublish}</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

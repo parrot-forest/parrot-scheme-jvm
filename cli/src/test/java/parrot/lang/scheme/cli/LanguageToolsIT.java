@@ -52,7 +52,7 @@ class LanguageToolsIT {
         JsonObject initialization = JsonIO.read(output).getAsJsonObject().getAsJsonObject("result");
         assertTrue(initialization.has("capabilities"));
         try (JarFile cli = new JarFile(System.getProperty("cli.jar"))) {
-            String metadata = "META-INF/maven/parrot.lang.scheme/parrot-scheme-jvm-cli/pom.properties";
+            String metadata = "META-INF/maven/io.github.parrot-forest/parrot-scheme-jvm-cli/pom.properties";
             Properties coordinates = new Properties();
             try (InputStream entry = cli.getInputStream(cli.getJarEntry(metadata))) {
                 coordinates.load(entry);
