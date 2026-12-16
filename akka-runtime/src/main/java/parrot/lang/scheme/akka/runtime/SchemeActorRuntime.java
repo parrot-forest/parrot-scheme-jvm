@@ -105,10 +105,10 @@ public final class SchemeActorRuntime implements AutoCloseable {
                     ActorInvocation invocation = invocation(Optional.of(envelope.message), envelope.replyTarget);
                     decision = spec.behavior().onMessage(invocation, envelope.message);
                     BehaviorDecision result = decision.toCompletableFuture().join();
+                    completed.incrementAndGet();
                     if (result != null && result.reply() != null)
                         reply(envelope.replyTarget, result.reply());
                     envelope.deliveryReceipt.ifPresent(InboundEnvelope.DeliveryReceipt::done);
-                    completed.incrementAndGet();
                     if (result != null && result.kind() == BehaviorDecision.Kind.STOP) {
                         state = ActorRuntimeState.STOPPING;
                         close();
