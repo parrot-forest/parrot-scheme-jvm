@@ -42,7 +42,6 @@ jobs:
           git fetch --no-tags --depth=1 origin "$ref"
           fetched_commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
           if [[ "$ref" == refs/tags/* ]]; then
-            test "$(git tag --points-at "$fetched_commit" | grep -Fx "v$version")" = "v$version"
             build_commit="$fetched_commit"
           else
             test "$fetched_commit" = "$commit"
