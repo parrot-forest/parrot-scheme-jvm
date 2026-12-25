@@ -29,6 +29,7 @@ jobs:
           JAVA_MAJOR: ${{ matrix.jdk }}
         run: |
           set -eu
+          # Rebuild the exact release ref with an empty Maven cache.
           version=$(jq -er .version .github/rebuild.json)
           commit=$(jq -er .commit .github/rebuild.json)
           jdk_var="JAVA_HOME_${JAVA_MAJOR}_X64"
