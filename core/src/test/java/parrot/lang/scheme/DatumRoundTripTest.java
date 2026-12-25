@@ -24,6 +24,15 @@ class DatumRoundTripTest {
         }
     }
 
+    @Test void appendablePrinterMatchesStringPrinterForTheWholeDatumCorpus() throws Exception {
+        for (Value expected : corpus()) {
+            String rendered = Printer.render(expected, false);
+            StringBuilder target = new StringBuilder();
+            Printer.write(expected, false, target);
+            assertEquals(rendered, target.toString());
+        }
+    }
+
     @Test void ordinaryAndSingleCharacterCallbackPortsReadTheSameWholeStreamAndPreserveMutableData() {
         List<Value> corpus=corpus();
         StringBuilder stream=new StringBuilder();

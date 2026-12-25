@@ -102,10 +102,23 @@ public final class Reader {
     }
     /** Parses exactly one datum for host boundaries that carry a value as text. */
     public static Value readDatum(String name, String text, ResourceLimits limits) {
-        List<Datum> parsed = readAll(name, text, limits);
-        if (parsed.size() != 1)
-            throw new IllegalArgumentException("expected exactly one datum, found " + parsed.size());
-        return parsed.get(0).toValue(false);
+        ResourceBudget budget = new ResourceBudget(java.util.Objects.requireNonNull(limits),
+            new Source.Span(name, 0, 0, 1, 1));
+        try (ResourceBudget.Scope ignored = ResourceBudget.enter(budget, budget::fallback)) {
+            Reader reader = new Reader(name, text);
+            reader.checkCancelled();
+            reader.skipSpace(0);
+            Datum result = null;
+            int count = 0;
+            while (!reader.end()) {
+                result = reader.read(0);
+                count++;
+                reader.skipSpace(0);
+            }
+            if (count != 1)
+                throw new IllegalArgumentException("expected exactly one datum, found " + count);
+            return result.toValue(false);
+        }
     }
     private Datum read(int depth) {
         if (depth > maxDepth) throw error("restriction","Datum nesting limit exceeded");

@@ -11,7 +11,7 @@
     <dependency>
       <groupId>io.github.parrot-forest</groupId>
       <artifactId>parrot-scheme-jvm</artifactId>
-      <version>0.3.0</version>
+      <version>0.3.1</version>
     </dependency>
   </dependencies>
   <build>

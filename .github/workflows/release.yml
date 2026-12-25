@@ -39,6 +39,12 @@ jobs:
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
+          auto_publish=false
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            auto_publish=true
+          elif [[ "${{ inputs.auto_publish }}" == "true" ]]; then
+            auto_publish=true
+          fi
           mvn -B -Prelease deploy \
             -Dgpg.passphrase="${MAVEN_GPG_PASSPHRASE}" \
-            -Dcentral.autoPublish=${{ inputs.auto_publish || 'false' }}
+            -Dcentral.autoPublish="$auto_publish"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Added direct `Printer.write(Value, boolean, Appendable)` output without constructing a complete result string.
+- Reduced single-datum reader overhead by counting parsed datums without materializing an intermediate list.
+- Preserved the existing `Printer.render`, Reader diagnostics, resource budgets, and datum output grammar.
+
 All notable changes to **parrot-scheme-jvm** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).

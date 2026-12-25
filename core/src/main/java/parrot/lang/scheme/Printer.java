@@ -1,8 +1,10 @@
 package parrot.lang.scheme;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.Objects;
 
 public final class Printer {
     static final class LimitExceeded extends IllegalArgumentException {
@@ -19,8 +21,53 @@ public final class Printer {
     private static final class Leave implements Work {
         final Value value; Leave(Value value) { ResourceBudget.allocate(32); this.value = value; }
     }
+    private interface Output {
+        Output append(CharSequence value) throws IOException;
+        Output append(Object value) throws IOException;
+        Output append(char value) throws IOException;
+        Output appendCodePoint(int value) throws IOException;
+        int length();
+    }
+    private static final class StringOutput implements Output {
+        private final StringBuilder value = new StringBuilder();
+        @Override public Output append(CharSequence text) { value.append(text); return this; }
+        @Override public Output append(Object text) { value.append(text); return this; }
+        @Override public Output append(char text) { value.append(text); return this; }
+        @Override public Output appendCodePoint(int codePoint) { value.appendCodePoint(codePoint); return this; }
+        @Override public int length() { return value.length(); }
+        String text() { return value.toString(); }
+    }
+    private static final class AppendableOutput implements Output {
+        private final Appendable target;
+        private int length;
+        AppendableOutput(Appendable target) { this.target = Objects.requireNonNull(target); }
+        @Override public Output append(CharSequence text) throws IOException {
+            target.append(text); length += text.length(); return this;
+        }
+        @Override public Output append(Object text) throws IOException { return append(String.valueOf(text)); }
+        @Override public Output append(char text) throws IOException { target.append(text); length++; return this; }
+        @Override public Output appendCodePoint(int codePoint) throws IOException {
+            return append(new String(Character.toChars(codePoint)));
+        }
+        @Override public int length() { return length; }
+    }
+
     public static String render(Value value, boolean display) {
-        StringBuilder out = new StringBuilder();
+        StringOutput output = new StringOutput();
+        try {
+            renderTo(value, display, output);
+        } catch (IOException impossible) {
+            throw new AssertionError(impossible);
+        }
+        return output.text();
+    }
+
+    /** Writes a datum to the caller-owned target without creating a complete result string. */
+    public static void write(Value value, boolean display, Appendable target) throws IOException {
+        renderTo(value, display, new AppendableOutput(target));
+    }
+
+    private static void renderTo(Value value, boolean display, Output out) throws IOException {
         Deque<Work> work = new ArrayDeque<>(); work.push(new Item(value, false));
         IdentityHashMap<Value, Boolean> active = new IdentityHashMap<>();
         int steps = 0;
@@ -46,9 +93,8 @@ public final class Printer {
                 else if (v instanceof Value.Int) out.append(((Value.Int) v).value);
                 else if (v instanceof Value.Rat) {
                     Value.Rat r = (Value.Rat) v; out.append(r.numerator).append('/').append(r.denominator);
-                } else if (v instanceof Value.Real) {
-                    out.append(NumberSyntax.formatReal(((Value.Real) v).value));
-                } else if (v instanceof Value.Cpx) {
+                } else if (v instanceof Value.Real) out.append(NumberSyntax.formatReal(((Value.Real) v).value));
+                else if (v instanceof Value.Cpx) {
                     Value.Cpx number = (Value.Cpx)v; String imaginary = render(number.imaginary,false);
                     out.append(render(number.real,false));
                     if (!imaginary.startsWith("+") && !imaginary.startsWith("-")) out.append('+');
@@ -63,10 +109,8 @@ public final class Printer {
                     else {
                         out.append('"');
                         for (int i = 0; i < text.length();) {
-                            int cp = text.codePointAt(i);
-                            i += Character.charCount(cp);
-                            ResourceBudget.allocate(24);
-                            RuntimeChecks.check();
+                            int cp = text.codePointAt(i); i += Character.charCount(cp);
+                            ResourceBudget.allocate(24); RuntimeChecks.check();
                             if (cp == '"' || cp == '\\') out.append('\\').appendCodePoint(cp);
                             else if (cp == '\n') out.append("\\n");
                             else if (cp == '\r') out.append("\\r");
@@ -107,16 +151,13 @@ public final class Printer {
             }
         }
         if (out.length() > 1_048_576) throw new LimitExceeded("Printed value exceeds output limit");
-        return out.toString();
     }
     private static String symbol(String name) {
         if (name.isEmpty()) throw new IllegalArgumentException("Empty symbol has no R6RS external representation");
         if (name.equals("+") || name.equals("-") || name.equals("...")) return name;
-        StringBuilder escaped = null;
-        int start = 0;
+        StringBuilder escaped = null; int start = 0;
         for (int i = 0; i < name.length();) {
-            RuntimeChecks.check();
-            int cp = name.codePointAt(i);
+            RuntimeChecks.check(); int cp = name.codePointAt(i);
             boolean literal = i == 0 ? Reader.initial(cp) || name.startsWith("->") : Reader.subsequent(cp);
             if (!literal) {
                 if (escaped == null) escaped = new StringBuilder(name.length());

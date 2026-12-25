@@ -12,7 +12,7 @@
   <a href="https://central.sonatype.com/artifact/io.github.parrot-forest/parrot-scheme-jvm"><img src="https://img.shields.io/maven-central/v/io.github.parrot-forest/parrot-scheme-jvm?label=Maven%20Central&color=blue" alt="Maven Central" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green.svg" alt="License: Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Java-11%20%7C%2017%20%7C%2021-orange.svg" alt="Java 11 | 17 | 21" />
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.3.0-informational.svg" alt="Version 0.3.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.3.1-informational.svg" alt="Version 0.3.1" /></a>
 </p>
 
 <p align="center">
@@ -39,11 +39,11 @@
 
 | Module | Maven Coordinates (`io.github.parrot-forest:*`) | Description |
 |---|---|---|
-| `core` | `parrot-scheme-jvm:0.3.0` | R6RS reader, macro expander, bytecode compiler/VM, `EngineSecurityPolicy` & `BytecodeVerifier` |
-| `akka-api` | `parrot-scheme-jvm-akka-api:0.3.0` | Neutral Actor messaging contract and behavior APIs |
-| `akka-runtime` | `parrot-scheme-jvm-akka-runtime:0.3.0` | Share-nothing Scheme Actor runtime and bidirectional dispatcher |
-| `actor-launcher` | `parrot-scheme-jvm-actor-launcher:0.3.0` | Generic Actor bootstrap shell for pure-Scheme entrypoints |
-| `cli` | `parrot-scheme-jvm-cli:0.3.0` | Executable CLI fat JAR, script runner, and interactive REPL |
+| `core` | `parrot-scheme-jvm:0.3.1` | R6RS reader, macro expander, bytecode compiler/VM, `EngineSecurityPolicy` & `BytecodeVerifier` |
+| `akka-api` | `parrot-scheme-jvm-akka-api:0.3.1` | Neutral Actor messaging contract and behavior APIs |
+| `akka-runtime` | `parrot-scheme-jvm-akka-runtime:0.3.1` | Share-nothing Scheme Actor runtime and bidirectional dispatcher |
+| `actor-launcher` | `parrot-scheme-jvm-actor-launcher:0.3.1` | Generic Actor bootstrap shell for pure-Scheme entrypoints |
+| `cli` | `parrot-scheme-jvm-cli:0.3.1` | Executable CLI fat JAR, script runner, and interactive REPL |
 
 ---
 
@@ -59,7 +59,7 @@
 <dependency>
   <groupId>io.github.parrot-forest</groupId>
   <artifactId>parrot-scheme-jvm</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
 </dependency>
 ```
 

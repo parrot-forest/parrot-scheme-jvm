@@ -12,7 +12,7 @@
   <a href="https://central.sonatype.com/artifact/io.github.parrot-forest/parrot-scheme-jvm"><img src="https://img.shields.io/maven-central/v/io.github.parrot-forest/parrot-scheme-jvm?label=Maven%20Central&color=blue" alt="Maven Central" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-green.svg" alt="License: Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Java-11%20%7C%2017%20%7C%2021-orange.svg" alt="Java 11 | 17 | 21" />
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.3.0-informational.svg" alt="Version 0.3.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.3.1-informational.svg" alt="Version 0.3.1" /></a>
 </p>
 
 <p align="center">
@@ -39,11 +39,11 @@
 
 | 模块 | Maven 坐标 (`io.github.parrot-forest:*`) | 说明 |
 |---|---|---|
-| `core` | `parrot-scheme-jvm:0.3.0` | R6RS Reader、宏展开器、字节码编译器/VM、`EngineSecurityPolicy` 与 `BytecodeVerifier` |
-| `akka-api` | `parrot-scheme-jvm-akka-api:0.3.0` | 中立 Actor 消息契约与行为抽象 API |
-| `akka-runtime` | `parrot-scheme-jvm-akka-runtime:0.3.0` | Share-Nothing Scheme Actor 运行时与双向派发实现 |
-| `actor-launcher` | `parrot-scheme-jvm-actor-launcher:0.3.0` | 通用 Actor 系统引导壳（支持纯 Scheme 启动与配置） |
-| `cli` | `parrot-scheme-jvm-cli:0.3.0` | 可执行 Fat JAR、命令行脚本入口与交互式 REPL |
+| `core` | `parrot-scheme-jvm:0.3.1` | R6RS Reader、宏展开器、字节码编译器/VM、`EngineSecurityPolicy` 与 `BytecodeVerifier` |
+| `akka-api` | `parrot-scheme-jvm-akka-api:0.3.1` | 中立 Actor 消息契约与行为抽象 API |
+| `akka-runtime` | `parrot-scheme-jvm-akka-runtime:0.3.1` | Share-Nothing Scheme Actor 运行时与双向派发实现 |
+| `actor-launcher` | `parrot-scheme-jvm-actor-launcher:0.3.1` | 通用 Actor 系统引导壳（支持纯 Scheme 启动与配置） |
+| `cli` | `parrot-scheme-jvm-cli:0.3.1` | 可执行 Fat JAR、命令行脚本入口与交互式 REPL |
 
 ---
 
@@ -59,7 +59,7 @@
 <dependency>
   <groupId>io.github.parrot-forest</groupId>
   <artifactId>parrot-scheme-jvm</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
 </dependency>
 ```
 

@@ -11,7 +11,7 @@
     },
     "operations": {
       "path": "core/src/main/java/parrot/lang/scheme/PortOperations.java",
-      "symbol": "static void install("
+      "symbol": "static void installStateless(Map<String,Value.Procedure> b)"
     },
     "custom": {
       "path": "core/src/main/java/parrot/lang/scheme/CustomPorts.java",

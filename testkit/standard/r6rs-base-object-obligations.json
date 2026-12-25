@@ -7,7 +7,7 @@
   "implementations": {
     "primitives": {
       "path": "core/src/main/java/parrot/lang/scheme/Primitives.java",
-      "symbol": "private Primitives(Ports.Session io)"
+      "symbol": "private Primitives()"
     },
     "objects": {
       "path": "core/src/main/java/parrot/lang/scheme/Value.java",

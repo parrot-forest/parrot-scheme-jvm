@@ -15,11 +15,11 @@
     },
     "runtime": {
       "path": "core/src/main/java/parrot/lang/scheme/Records.java",
-      "symbol": "private void installInto(Map<String, Value.Procedure> b)"
+      "symbol": "static void install(Map<String, Value.Procedure> bindings)"
     },
     "constructor": {
       "path": "core/src/main/java/parrot/lang/scheme/Records.java",
-      "symbol": "private Constructor constructor(Type type, Value parentValue, Value protocol, Source.Span s)"
+      "symbol": "private static Constructor constructor(Type type, Value parentValue, Value protocol, Source.Span s)"
     },
     "bootstrap": {
       "path": "core/src/main/resources/parrot/lang/scheme/bootstrap.scm",
