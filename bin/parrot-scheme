@@ -1,7 +1,13 @@
 #!/bin/sh
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-jar=${PARROT_SCHEME_JAR:-"$root/cli/target/parrot-scheme-jvm-cli-0.2.8.jar"}
+if [ -n "${PARROT_SCHEME_JAR:-}" ]; then
+    jar=$PARROT_SCHEME_JAR
+else
+    jar=$(find "$root/cli/target" -maxdepth 1 -type f \
+        -name 'parrot-scheme-jvm-cli-*.jar' ! -name '*-original.jar' \
+        | sort -V | tail -n 1)
+fi
 if [ ! -r "$jar" ]; then
     printf '缺少 CLI JAR，请先在 %s 运行 mvn package\n' "$root" >&2
     exit 1
